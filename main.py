@@ -1,6 +1,9 @@
 from fastapi import FastAPI
+from dotenv import load_dotenv
 
-from routes import router
+from src.routes import router
+
+load_dotenv()
 
 api = FastAPI()
 
