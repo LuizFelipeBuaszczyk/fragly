@@ -1,9 +1,7 @@
-
 from fastapi import APIRouter
-from pydantic_core.core_schema import model_schema
 
-from src.controllers.commiter_controller import CommitterController
-from src.dto import commiter_dto as dto
+from src.controllers.committer_controller import CommitterController
+from src.dto import committer_dto as dto
 
 router = APIRouter(
         prefix="/commiter",

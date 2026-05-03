@@ -8,12 +8,11 @@ Descreva detalhes sobre o PR, o que ele modifica, motivaçoes e contextos.
 
 ## Categoria
 
-[ ] feature
-[ ] fix
-[ ] chore
-[ ] tests
-[ ] refactor
+Marque ao menos uma categoria
 
-## Testes
+- [ ] feature
+- [ ] fix
+- [ ] chore
+- [ ] tests
+- [ ] refactor
 
-Lista de testes para verificar o funcionamento do PR.

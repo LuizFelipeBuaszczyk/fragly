@@ -6,7 +6,7 @@ from langchain.chat_models import init_chat_model
 from src.settings import Settings 
 from src.agents.states import MessagesState
 from src.agents.agents_exceptions import LLMNotConfigurated
-from src.dto import commiter_dto as dto
+from src.dto import committer_dto as dto
 
 class Committer:
     model: BaseChatModel 
@@ -18,7 +18,8 @@ class Committer:
 
         self.model: BaseChatModel = init_chat_model(
             model=Settings.LLM_MODEL,
-            base_url=Settings.LLM_BASE_URL
+            base_url=Settings.LLM_BASE_URL,
+            temperature=0.7
         )
 
         #model_with_tools = init_model.bind_tools(self._load_tool())
@@ -41,9 +42,8 @@ class Committer:
         Cria um Pull Request baseado nos commits passados
         """
         
-        from src.agents.commiter.prompts import SYSTEM_PROMPT, SYSTEM_CREATE_PULL_REQUEST
+        from src.agents.committer.prompts import SYSTEM_PROMPT, SYSTEM_CREATE_PULL_REQUEST
         
-
         system_message = SystemMessage(SYSTEM_PROMPT)
         system_create_pr_message = SystemMessage(SYSTEM_CREATE_PULL_REQUEST)
         
@@ -55,13 +55,22 @@ class Committer:
         messages = [system_message, system_create_pr_message, human_message]
        
         conteudo = None
-        with open (f"src/agents/commiter/data/{create_pull_request.id_pull_request}.md", "r", encoding="utf-8") as f:
+        with open (f"src/agents/committer/data/{create_pull_request.id_pull_request}.md", "r", encoding="utf-8") as f:
             conteudo = f.read() 
 
         if not conteudo:
             raise Exception("Nenhum template encontrado")
 
-        system_output_message = SystemMessage(f"O layout do Pull Request deve seguir o seguinte formato: \n{conteudo}")
+        system_output_message = SystemMessage(f"""
+        
+        A saída deve ser um markdown escrito em português que será utilizado como um Pull Request esse markdown deve seguir a seguinte estrutura: 
+        
+        '''
+        {conteudo}
+        '''
+
+        Retorne *apenas* o markdown, não inclua nada além do pull request escrito. 
+        """)
         
         messages.append(system_output_message)
 
@@ -71,8 +80,7 @@ class Committer:
         )
         
         result: MessagesState = self.call_llm(state)
-       
         list_messages: list[AIMessage] = result.get('messages', [])
-        ai_message = list_messages[0]
+        ai_message: dict = list_messages[0]
         
         return ai_message.content 

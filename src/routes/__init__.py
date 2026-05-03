@@ -1,7 +1,7 @@
 from fastapi.routing import APIRouter
 
 from .health_router import router as health_router
-from .commiter_router import router as commiter_router
+from .committer_router import router as commiter_router
 
 router = APIRouter()
 

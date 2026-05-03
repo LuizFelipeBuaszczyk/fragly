@@ -1,7 +1,7 @@
 from fastapi.responses import JSONResponse
 
-from src.dto.commiter_dto import RequestCreatePullRequest
-from src.agents.commiter import commiter
+from src.dto.committer_dto import RequestCreatePullRequest
+from src.agents.committer import commiter
 
 class CommitterController:
 
