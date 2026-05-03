@@ -1,26 +1,78 @@
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage, AIMessage
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain.chat_models import init_chat_model
 
+
 from src.settings import Settings 
+from src.agents.states import MessagesState
 from src.agents.agents_exceptions import LLMNotConfigurated
+from src.dto import commiter_dto as dto
 
 class Committer:
-    model = None
+    model: BaseChatModel 
 
     def __init__(self):
+
         if not Settings.LLM_MODEL:
             raise LLMNotConfigurated("LLM Model not configurated")
 
-        print(Settings.LLM_MODEL)
-        init_model: BaseChatModel = init_chat_model(
+        self.model: BaseChatModel = init_chat_model(
             model=Settings.LLM_MODEL,
             base_url=Settings.LLM_BASE_URL
         )
 
-        model_with_tools = init_model.bind_tools(self._load_tool())
+        #model_with_tools = init_model.bind_tools(self._load_tool())
 
-        self.model = model_with_tools
+        #self.model = model_with_tools
 
     def _load_tool(self) -> list:
         return []
+    
+    def call_llm(self, state: MessagesState) -> MessagesState:
+        result: BaseMessage = self.model.invoke(state["messages"])
+        
+        return MessagesState(
+            messages=[result],
+            llm_calls=state.get('llm_calls', 0) + 1
+        )
 
+    def create_pull_request(self, create_pull_request: dto.RequestCreatePullRequest):
+        """
+        Cria um Pull Request baseado nos commits passados
+        """
+        
+        from src.agents.commiter.prompts import SYSTEM_PROMPT, SYSTEM_CREATE_PULL_REQUEST
+        
+
+        system_message = SystemMessage(SYSTEM_PROMPT)
+        system_create_pr_message = SystemMessage(SYSTEM_CREATE_PULL_REQUEST)
+        
+        human_message = "## Lista de commits \n"
+        for commit in create_pull_request.commits:
+            human_message += commit.message + "\n"
+
+        human_message = HumanMessage(human_message)
+        messages = [system_message, system_create_pr_message, human_message]
+       
+        conteudo = None
+        with open (f"src/agents/commiter/data/{create_pull_request.id_pull_request}.md", "r", encoding="utf-8") as f:
+            conteudo = f.read() 
+
+        if not conteudo:
+            raise Exception("Nenhum template encontrado")
+
+        system_output_message = SystemMessage(f"O layout do Pull Request deve seguir o seguinte formato: \n{conteudo}")
+        
+        messages.append(system_output_message)
+
+        state: MessagesState = MessagesState(
+            messages=messages,
+            llm_calls=0
+        )
+        
+        result: MessagesState = self.call_llm(state)
+       
+        list_messages: list[AIMessage] = result.get('messages', [])
+        ai_message = list_messages[0]
+        
+        return ai_message.content 
