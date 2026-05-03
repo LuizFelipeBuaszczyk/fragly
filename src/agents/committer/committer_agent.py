@@ -5,7 +5,7 @@ from langchain.chat_models import init_chat_model
 
 from src.settings import Settings 
 from src.agents.states import MessagesState
-from src.agents.agents_exceptions import LLMNotConfigurated
+from src.agents.agents_exceptions import LLMNotConfigurated, PullRequestTemplateNotFound
 from src.dto import committer_dto as dto
 
 class Committer:
@@ -42,7 +42,7 @@ class Committer:
         Cria um Pull Request baseado nos commits passados
         """
         
-        from src.agents.committer.prompts import SYSTEM_PROMPT, SYSTEM_CREATE_PULL_REQUEST
+        from src.agents.committer.prompts import SYSTEM_PROMPT, SYSTEM_CREATE_PULL_REQUEST, get_system_output_create_pull_request
         
         system_message = SystemMessage(SYSTEM_PROMPT)
         system_create_pr_message = SystemMessage(SYSTEM_CREATE_PULL_REQUEST)
@@ -55,23 +55,15 @@ class Committer:
         messages = [system_message, system_create_pr_message, human_message]
        
         conteudo = None
-        with open (f"src/agents/committer/data/{create_pull_request.id_pull_request}.md", "r", encoding="utf-8") as f:
-            conteudo = f.read() 
 
-        if not conteudo:
-            raise Exception("Nenhum template encontrado")
+        try:
+            with open (f"src/agents/committer/data/{create_pull_request.id_pull_request}.md", "r", encoding="utf-8") as f:
+                conteudo = f.read() 
+        except Exception:
+            raise PullRequestTemplateNotFound() 
 
-        system_output_message = SystemMessage(f"""
-        
-        A saída deve ser um markdown escrito em português que será utilizado como um Pull Request esse markdown deve seguir a seguinte estrutura: 
-        
-        '''
-        {conteudo}
-        '''
+        system_output_message = SystemMessage(get_system_output_create_pull_request(conteudo))
 
-        Retorne *apenas* o markdown, não inclua nada além do pull request escrito. 
-        """)
-        
         messages.append(system_output_message)
 
         state: MessagesState = MessagesState(

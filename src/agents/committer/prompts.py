@@ -10,3 +10,15 @@ NÃO explique e desenvolva **nada**, apenas escreva o Pull Request seguindo a es
 
 
 """
+
+def get_system_output_create_pull_request(template_markdown: str):
+    return f"""
+A saída deve ser um markdown escrito em português que será utilizado como um Pull Request esse markdown deve seguir a seguinte estrutura: 
+        
+'''
+{template_markdown}
+'''
+
+Retorne *apenas* o markdown, não inclua nada além do pull request escrito. 
+"""
+ 
